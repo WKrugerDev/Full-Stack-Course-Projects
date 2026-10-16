@@ -1,0 +1,133 @@
+using System.Linq.Expressions;
+using Microsoft.AspNetCore.Mvc;
+using UserAuthApi.Api.Services;
+using UserAuthApi.Api.DTOs;
+
+namespace UserAuthApi.Api.Controllers
+{
+    /// <summary>
+    /// Controller for managing authorization.
+    /// Manages user authentication and authorization.
+    /// </summary>
+    [ApiController]
+    [Route("api/[controller]")]
+    public class AuthController : ControllerBase
+    {
+        //Register AuthService as a dependency in the controller constructor
+        private readonly AuthService _authService;
+        private readonly ILogger<AuthController> _logger;
+        public AuthController(AuthService authService, ILogger<AuthController> logger)
+        {
+            _authService = authService;
+            _logger = logger;
+        }
+
+        //POST: api/auth/register
+        /// <summary>
+        /// Registers a new user.
+        /// </summary>
+        /// <param name="dto">The registration data transfer object.</param>
+        /// <returns>The result of the registration operation.</returns>
+        /// <remarks>
+        /// Sample request:
+        ///
+        ///     POST api/auth/register
+        ///     {
+        ///         "username": "john.doe",
+        ///         "email": "john@example.com",
+        ///         "name": "John",
+        ///         "surname": "Doe",
+        ///         "displayName": "Johnny",
+        ///         "password": "Password123!"
+        ///     }
+        ///
+        /// </remarks>
+        /// <response code="200">Returns the result of the registration operation.</response>
+        /// <response code="400">If the registration data is invalid or the username is already taken.</response>
+        /// <response code="500">If an error occurs during the registration process.</response>
+        [HttpPost("register")]
+        public async Task<IActionResult> Register([FromBody] DTOs.RegisterDto dto)
+        {
+            try{
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var (result, user) = await _authService.RegisterAsync(dto);
+                if (result.Succeeded)
+                {
+                    return Ok(new AuthResponseDto
+                    {
+                        Message = "Registration successful. Please login to continue.",
+                        UserName = user!.UserName ?? string.Empty,
+                        DisplayName = user!.DisplayName ?? string.Empty
+                    });
+                }
+                return BadRequest(result.Errors);
+                }
+            catch(Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred during registration.");
+                return StatusCode(500, "An error occurred during registration.");
+            }
+        }
+
+        //Post: api/auth/login
+        /// <summary>
+        /// Logs in a user.
+        /// </summary>
+        /// <param name="dto">The login data transfer object.</param>
+        /// <returns>The result of the login operation.</returns>
+        /// <remarks>
+        /// Sample request:
+        /// 
+        ///     POST api/auth/login
+        ///     {
+        ///         "usernameOrEmail": "john.doe or john@example.com",
+        ///         "password": "Password123!",
+        ///         "rememberMe": false
+        ///     }
+        ///
+        /// </remarks>
+        /// <response code="200">Returns the result of the login operation.</response>
+        /// <response code="400">If the login data is invalid.</response>
+        /// <response code="401">If the credentials are incorrect or account is locked out.</response>
+        /// <response code="404">If the user is not found.</response>
+        /// <response code="500">If an error occurs during the login process.</response>
+        [HttpPost("login")]
+        public async Task<IActionResult> Login([FromBody] DTOs.LoginDto dto)
+        {
+            try{
+                if (!ModelState.IsValid)
+                    return BadRequest(ModelState);
+
+                var (result, user) = await _authService.LoginAsync(dto);
+                if (user == null)
+                    return NotFound("User not found.");
+
+                if (result.IsLockedOut)
+                    return Unauthorized("Account is locked out. Please try again later.");
+                
+                if (result.Succeeded)
+                {
+                    return Ok(new AuthResponseDto
+                    {
+                        Message = "Login successful.",
+                        UserName = user!.UserName ?? string.Empty,
+                        DisplayName = user!.DisplayName ?? string.Empty,
+                        Email = user!.Email ?? string.Empty
+                    });
+                }
+
+                
+                
+                return Unauthorized("Invalid login attempt.");
+            
+            }
+            catch(Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred during login.");
+                return StatusCode(500, "An error occurred during login.");
+            }
+        }
+    }
+}

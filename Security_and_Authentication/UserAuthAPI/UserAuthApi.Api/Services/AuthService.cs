@@ -16,7 +16,7 @@ namespace UserAuthApi.Api.Services
             _signInManager = signInManager;
         }
 
-        public async Task<IdentityResult> RegisterAsync(RegisterDto dto)
+        public async Task<(IdentityResult result, ApplicationUser? user)> RegisterAsync(RegisterDto dto)
         {
             var user = new ApplicationUser
             {
@@ -48,26 +48,29 @@ namespace UserAuthApi.Api.Services
                 //Check if chosen username is taken
                 if(await _userManager.FindByNameAsync(dto.Username) != null)
                 {
-                    return IdentityResult.Failed (new IdentityError
+                    return (IdentityResult.Failed (new IdentityError
                     {
                        Description = "Username already taken." 
-                    });
+                    }), null);
 
                 }
+                user.UserName = dto.Username;
             }
 
-            return await _userManager.CreateAsync(user, dto.Password);
+            var result = await _userManager.CreateAsync(user, dto.Password);
+            return (result, result.Succeeded ? user : null);
         }
 
-        public async Task<SignInResult> LoginAsync(LoginDto dto)
+        public async Task<(SignInResult result, ApplicationUser? applicationUser)> LoginAsync(LoginDto dto)
         {
             var user = await _userManager.FindByEmailAsync(dto.UsernameOrEmail)
                         ?? await _userManager.FindByNameAsync(dto.UsernameOrEmail);
             
             if (user == null)
-                return SignInResult.Failed;
+                return (SignInResult.Failed, null);
 
-            return await _signInManager.PasswordSignInAsync(user, dto.Password, dto.RememberMe, lockoutOnFailure: true);
+            var result = await _signInManager.PasswordSignInAsync(user, dto.Password, dto.RememberMe, lockoutOnFailure: true);
+            return (result, result.Succeeded ? user : null);
         }
 
         public async Task LogoutAsync()
