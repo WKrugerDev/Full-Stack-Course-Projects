@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.AspNetCore.Mvc;
 using UserAuthApi.Api.Services;
 using UserAuthApi.Api.DTOs;
+using Microsoft.AspNetCore.Authorization;
 
 namespace UserAuthApi.Api.Controllers
 {
@@ -118,15 +119,41 @@ namespace UserAuthApi.Api.Controllers
                     });
                 }
 
-                
-                
                 return Unauthorized("Invalid login attempt.");
-            
             }
             catch(Exception ex)
             {
                 _logger.LogError(ex, "An error occurred during login.");
                 return StatusCode(500, "An error occurred during login.");
+            }
+        }
+
+        //POST: api/auth/logout
+        /// <summary>
+        /// Logs out the currently authenticated user.
+        /// </summary>
+        /// <returns>The result of the logout operation.</returns>
+        /// <remarks>
+        /// Sample request:
+        ///     POST api/auth/logout
+        /// </remarks>
+        /// <response code="200">Returns the result of the logout operation.</response>
+        /// <response code="401">If the user is not authenticated.</response>
+        /// <response code="500">If an error occurs during the logout process.</response>
+        [Authorize]
+        [HttpPost("logout")]
+        public async Task<IActionResult> Logout()
+        {
+            try{
+                // Note: Cookie auth is cleared here. Once JWT is implemented,
+                // refresh token revocation will be added to fully invalidate the session.
+                await _authService.LogoutAsync();
+                return Ok(new { Message = "Logout successful." });
+            }
+            catch(Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred during logout.");
+                return StatusCode(500, "An error occurred during logout.");
             }
         }
     }
