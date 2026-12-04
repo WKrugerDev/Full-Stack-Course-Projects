@@ -70,7 +70,7 @@ namespace UserAuthApi.Api.Services
                 return (SignInResult.Failed, null);
 
             var result = await _signInManager.PasswordSignInAsync(user, dto.Password, dto.RememberMe, lockoutOnFailure: true);
-            return (result, result.Succeeded ? user : null);
+            return (result, user);
         }
 
         public async Task LogoutAsync()

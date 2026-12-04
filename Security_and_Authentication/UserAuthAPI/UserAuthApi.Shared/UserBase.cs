@@ -2,15 +2,24 @@
 
 namespace UserAuthApi.Shared;
 
-public class UserBase   
+public class UserBase
 {
+    [MaxLength(50)]
     public string? Username { get; set; }
+
     [Required]
     [EmailAddress]
-    public string Email { get; set; }
+    [MaxLength(256)]
+    public string Email { get; set; } = string.Empty;
+
     [Required]
-    public string Name { get; set; }
+    [MaxLength(100)]
+    public string Name { get; set; } = string.Empty;
+
     [Required]
-    public string Surname { get; set; }
+    [MaxLength(100)]
+    public string Surname { get; set; } = string.Empty;
+
+    [MaxLength(100)]
     public string? DisplayName { get; set; }
 }

@@ -10,8 +10,6 @@ Release/
 *.pdb
 *.exe
 *.cache
-*.generated.cs
-*.designer.cs
 
 # Ignore Rider / JetBrains IDE files
 .idea/
@@ -41,3 +39,8 @@ packages/
 
 # Ignore Development files (password safety)
 **/appsettings.Development.json
+
+# Ignore editor folders and per-user IDE files
+.vscode/
+.vs/
+*.user
